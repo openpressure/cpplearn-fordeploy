@@ -2,6 +2,7 @@
 #include <vector>
 #include <queue>
 #include <algorithm>
+#include <string>
 using namespace std;
 
 
@@ -9,7 +10,8 @@ using namespace std;
 int bfs(int (&apt)[25][25], const int x, const int y, const int n) {
     int dx[4] = {0,0,1,-1};
     int dy[4] = {1,-1,0,0}; //4-way template
-    int cnt = 0;
+    int cnt = 1;
+    apt[x][y] = 0;
     queue<pair<int,int>> q;
     q.push({x,y});
     while(!q.empty()) {
