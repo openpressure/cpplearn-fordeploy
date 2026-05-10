@@ -1,46 +1,18 @@
-#include "Game.h"
-
 #include <iostream>
-#include <random>
+#include <string>
+#include <vector>
 
+#include "Game.h"
 #include "Input.h"
 
 using namespace std;
 
-Game::Game(string gameName, int startMoney)
-    : title(gameName), money(startMoney), isRunning(false) {}
-
-string Game::getTitle() const {
-    return title;
-}
-
-int Game::getMoney() const {
-    return money;
-}
-
-void Game::setMoney(int value) {
-    money = value;
-}
-
-void Game::startGame() {
-    isRunning = true;
-    runGame();
-}
-
-void Game::printInfo() const {
-    cout << "Game name: " << title << '\n';
-    cout << "Money: " << money << '\n';
-}
-
-void Game::runGame() {
-    random_device rd;
-    mt19937 gen(rd());
-    uniform_int_distribution<int> coin(0, 1);
+int main() {
+    vector<Game> games;
+    bool isRunning = true;
 
     while (isRunning) {
-        cout << "\n== " << title << " ==\n";
-        cout << "Current money: " << money << '\n';
-        cout << "choose command [1]bet [2]exit game\n";
+        cout << "choose command [1]create new game [2]load game [3]exit\n";
 
         int cmd;
         if (!readInt("Command: ", cmd)) {
@@ -48,41 +20,57 @@ void Game::runGame() {
         }
 
         if (cmd == 1) {
-            int bet;
-            if (!readInt("Bet money: ", bet)) {
+            cout << "choose your gameName and startMoney(string, int): ";
+
+            string gameName;
+            int startMoney;
+            cin >> gameName;
+            if (!readInt("Start money: ", startMoney)) {
                 continue;
             }
 
-            if (bet <= 0) {
-                cout << "Bet must be greater than 0.\n";
+            if (startMoney < 0) {
+                cout << "Start money cannot be negative.\n";
                 continue;
             }
 
-            if (bet > money) {
-                cout << "You cannot bet more than your current money.\n";
-                continue;
-            }
+            games.emplace_back(gameName, startMoney);
 
-            bool win = coin(gen) == 1;
-            if (win) {
-                money += bet;
-                cout << "You won. Money increased by " << bet << ".\n";
-            } else {
-                money -= bet;
-                cout << "You lost. Money decreased by " << bet << ".\n";
-            }
-
-            if (money == 0) {
-                cout << "You have no money left. Game over.\n";
-                isRunning = false;
-            }
+            cout << "Game created. index: " << games.size() - 1 << '\n';
         }
         else if (cmd == 2) {
+            if (games.empty()) {
+                cout << "No saved games.\n";
+                continue;
+            }
+
+            cout << "Saved games:\n";
+            for (size_t i = 0; i < games.size(); i++) {
+                cout << "[" << i << "] " << games[i].getTitle() << '\n';
+            }
+
+            cout << "Choose game index: ";
+            int index;
+            if (!readInt("", index)) {
+                continue;
+            }
+
+            if (index < 0 || index >= static_cast<int>(games.size())) {
+                cout << "Invalid game index.\n";
+                continue;
+            }
+
+            cout << "Loaded game:\n";
+            games[index].printInfo();
+
+            games[index].startGame();
+        }
+        else if (cmd == 3) {
             isRunning = false;
-            cout << "Exit game.\n";
+            cout << "Goodbye\n";
         }
         else {
-            cout << "Invalid option.\n";
+            cout << "Invalid option\n";
         }
     }
 }
