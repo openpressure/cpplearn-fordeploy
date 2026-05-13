@@ -1,14 +1,67 @@
 #include <chrono>
+#include <condition_variable>
 #include <iostream>
 #include <mutex>
+#include <queue>
+#include <sstream>
+#include <string>
 #include <thread>
 #include <vector>
 
 namespace {
 
-std::mutex cout_mutex;
 std::mutex counter_mutex;
 int shared_counter = 0;
+
+std::mutex log_mutex;
+std::condition_variable log_cv;
+std::queue<std::string> log_queue;
+bool log_finished = false;
+
+void enqueue_log(std::string message) {
+    {
+        std::lock_guard<std::mutex> lock(log_mutex);
+        log_queue.push(std::move(message));
+    }
+    log_cv.notify_one();
+}
+
+void finish_logging() {
+    {
+        std::lock_guard<std::mutex> lock(log_mutex);
+        log_finished = true;
+    }
+    log_cv.notify_all();
+}
+
+void logger_thread() {
+    std::unique_lock<std::mutex> lock(log_mutex);
+
+    while (true) {
+        log_cv.wait(lock, [] { return log_finished || !log_queue.empty(); });
+
+        while (!log_queue.empty()) {
+            std::string message = std::move(log_queue.front());
+            log_queue.pop();
+
+            lock.unlock();
+            std::cout << message << '\n';
+            lock.lock();
+        }
+
+        if (log_finished && log_queue.empty()) {
+            break;
+        }
+    }
+}
+
+std::string make_worker_message(int worker_id, int step, int steps, int current_value) {
+    std::ostringstream oss;
+    oss << "worker " << worker_id << " finished step " << step << "/" << steps
+        << ", shared_counter=" << current_value
+        << ", thread_id=" << std::this_thread::get_id();
+    return oss.str();
+}
 
 void worker(int worker_id, int steps) {
     for (int step = 1; step <= steps; ++step) {
@@ -20,12 +73,7 @@ void worker(int worker_id, int steps) {
             current_value = ++shared_counter;
         }
 
-        {
-            std::lock_guard<std::mutex> lock(cout_mutex);
-            std::cout << "worker " << worker_id << " finished step " << step
-                      << "/" << steps << ", shared_counter=" << current_value
-                      << ", thread_id=" << std::this_thread::get_id() << '\n';
-        }
+        enqueue_log(make_worker_message(worker_id, step, steps, current_value));
     }
 }
 
@@ -33,7 +81,9 @@ void worker(int worker_id, int steps) {
 
 int main() {
     constexpr int worker_count = 4;
-    constexpr int steps_per_worker = 5;
+    constexpr int steps_per_worker = 8;
+
+    std::thread logger(logger_thread);
 
     std::vector<std::thread> threads;
     threads.reserve(worker_count);
@@ -46,11 +96,11 @@ int main() {
         thread.join();
     }
 
-    {
-        std::lock_guard<std::mutex> lock(cout_mutex);
-        std::cout << "all workers done, final shared_counter=" << shared_counter
-                  << ", expected=" << worker_count * steps_per_worker << '\n';
-    }
+    enqueue_log("all workers done, final shared_counter=" + std::to_string(shared_counter) +
+                ", expected=" + std::to_string(worker_count * steps_per_worker));
+
+    finish_logging();
+    logger.join();
 
     return 0;
 }
