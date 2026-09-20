@@ -3,6 +3,7 @@
 #include <array>
 #include <stdexcept>
 #include <cassert>
+#include <vector>
 
 using namespace std;
 
@@ -65,38 +66,30 @@ void testLifetime() {
 
 class Inventory {
     private:
-    int capacity_;
-    Item* items_;
-    int size_;
+    size_t capacity_;
+    vector<Item> items_;
     public:
-    Inventory():capacity_(3),items_(new Item[capacity_]),size_(0) {
+    Inventory():capacity_(3),items_(vector<Item>()) {
         cout << "[가방 생성]\n";
     }
-    ~Inventory() {
-        cout << "[가방 소멸 시작]\n";
-        delete[] items_;
-        items_ = nullptr;
-    }
     int getSize() const {
-        return size_;
+        return (int)items_.size();
     }
     int getCapacity() const {
-        return capacity_;
+        return (int)capacity_;
     }
     bool add(const Item& item) {
-        if(item.getName()==""||size_>=capacity_) return false;
-        items_[size_] = item;
-        size_++;
+        if(item.getName()==""||items_.size()>=capacity_) return false;
+        items_.push_back(item);
         return true;
     }
     const Item* get(int index) const {
-        if(index<0||index>=size_) return nullptr;
-        return &items_[index];
+        if(index<0||index>=(int)items_.size()) return nullptr;
+        return &items_[(size_t)index];
     }
     bool remove(int index) {
-        if(index<0||index>=size_) return false;
-        items_[index] = Item();
-        size_--;
+        if(index<0||index>=(int)items_.size()) return false;
+        items_.erase(items_.begin()+index);
         return true;
     }
     Inventory(const Inventory&) = delete;
