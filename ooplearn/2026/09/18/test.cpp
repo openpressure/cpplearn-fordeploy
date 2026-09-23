@@ -1,9 +1,9 @@
 #include <string>
 #include <iostream>
-#include <array>
 #include <stdexcept>
 #include <cassert>
 #include <vector>
+#include <sstream>
 
 using namespace std;
 
@@ -92,6 +92,7 @@ class Inventory {
         items_.erase(items_.begin()+index);
         return true;
     }
+
     Inventory(const Inventory&) = delete;
     Inventory& operator=(const Inventory&) = delete;
     Inventory(Inventory&&) = delete;
@@ -108,6 +109,59 @@ void testInventoryLifetime() {
     cout << "가방 블록 종료\n";
 }
 
+
+bool parseInteger(const string& text, int& value) {
+    istringstream parser(text);
+    int candidate;
+
+    if(!(parser >> candidate)) return false;
+    parser >> ws;
+    if(!parser.eof()) return false;
+    value = candidate;
+    return true;
+}
+void printInventory(const Inventory& bag, ostream& output) {
+
+}
+void runMenu(istream& input, ostream& output) {
+    Inventory bag;
+    string line;
+    int num;
+    while(1) {
+        cout << "1. 추가\n2. 목록\n3. 삭제\n0. 종료\n선택: ";
+        if(!getline(input,line)) return;
+        parseInteger(line, num);
+        switch(num) {
+            case 0:
+                return;
+            case 1:
+                if(bag.getSize()==3) {
+                    cout << "가방이 가득 찼습니다.\n";
+                    break;
+                }
+                string name;
+                string value;
+                int parsedValue;
+                if(!getline(input, name)) return;
+                if(line=="") {
+                    cout << "이름이 비어 있습니다.\n";
+                    break;
+                }
+                if(!getline(input, value)) return;
+                if(!stoi(value)) {
+                    cout << "값이 정수로 파싱되지 못했습니다.\n";
+                    break;
+                }
+                parsedValue = stoi(value);
+                if(parsedValue < 0) {
+                    cout << "값이 음수입니다.\n";
+                    break;
+                }
+                
+                break;
+        }
+    }
+}
 
 int main() {
     {
