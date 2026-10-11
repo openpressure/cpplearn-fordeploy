@@ -121,46 +121,112 @@ bool parseInteger(const string& text, int& value) {
     return true;
 }
 void printInventory(const Inventory& bag, ostream& output) {
-
+    if(bag.getSize()==0) {
+        output << "가방이 비어 있습니다.\n";
+        return;
+    }
+    int size = bag.getSize();
+    for(int i=0;i<size;i++) {
+        const Item* item = bag.get(i);
+        if(item == nullptr) {
+            output << "목록 조회 중 오류가 발생했습니다.\n";
+            return;
+        }
+        output << i+1 << ". " << item->getName() << " / " << item->getPrice() << '\n';
+    }
+    output << "개수: " << bag.getSize() << " / 용량: " << bag.getCapacity() << '\n';
 }
 void runMenu(istream& input, ostream& output) {
     Inventory bag;
     string line;
-    int num;
-    while(1) {
-        cout << "1. 추가\n2. 목록\n3. 삭제\n0. 종료\n선택: ";
-        if(!getline(input,line)) return;
-        parseInteger(line, num);
+    bool running = true;
+    while(running) {
+        output << "====[MENU]====\n1. 추가\n2. 목록\n3. 삭제\n0. 종료\n선택: ";
+        if(!getline(input,line)) break;
+        int num;
+        if(!parseInteger(line, num)) {
+            output << "올바른 메뉴 값이 아닙니다.\n";
+            continue;
+        }
         switch(num) {
             case 0:
-                return;
+                running = false;
+                break;
             case 1:
-                if(bag.getSize()==3) {
-                    cout << "가방이 가득 찼습니다.\n";
+            {
+                if(bag.getSize()>=bag.getCapacity()) {
+                    output << "가방이 가득 찼습니다.\n";
                     break;
                 }
                 string name;
-                string value;
+                string priceLine;
                 int parsedValue;
-                if(!getline(input, name)) return;
-                if(line=="") {
-                    cout << "이름이 비어 있습니다.\n";
+                if(!getline(input, name)) {
+                    running = false;
                     break;
                 }
-                if(!getline(input, value)) return;
-                if(!stoi(value)) {
-                    cout << "값이 정수로 파싱되지 못했습니다.\n";
+                if(name.empty()) {
+                    output << "이름이 비어 있습니다.\n";
                     break;
                 }
-                parsedValue = stoi(value);
+                if(!getline(input, priceLine)) {
+                    running = false;
+                    break;
+                }
+                if(!parseInteger(priceLine, parsedValue)) {
+                    output << "값이 정수로 파싱되지 못했습니다.\n";
+                    break;
+                }
                 if(parsedValue < 0) {
-                    cout << "값이 음수입니다.\n";
+                    output << "값이 음수입니다.\n";
                     break;
                 }
-                
+                Item tmp(name, parsedValue);
+                if(!bag.add(tmp)) {
+                    output << "아이템 저장 중 오류가 발생했습니다.\n";
+                    break;
+                }
+                output << "아이템이 성공적으로 저장되었습니다.\n";
+                break;
+            }
+            case 2:
+                printInventory(bag, output);
+                break;
+            case 3:
+            {
+                if(bag.getSize()==0) {
+                    output << "가방이 비어 있습니다.\n";
+                    break;
+                }
+                printInventory(bag, output);
+                output << "삭제할 번호: ";
+                string deleteLine;
+                if(!getline(input, deleteLine)) {
+                    running = false;
+                    break;
+                }
+                int displayNumber;
+                if(!parseInteger(deleteLine, displayNumber)) {
+                    output << "삭제 번호가 올바른 정수가 아닙니다.\n";
+                    break;
+                }
+                if(displayNumber<1 || displayNumber>bag.getSize()) {
+                    output << "삭제 번호가 범위를 벗어났습니다.\n";
+                    break;
+                }
+                if(bag.remove(displayNumber-1)) {
+                    output << "아이템이 삭제되었습니다.\n";
+                } else {
+                    output << "아이템 삭제 중 오류가 발생했습니다.\n";
+                }
+                break;
+            }
+            default:
+                output << "올바른 메뉴 값이 아닙니다.\n";
                 break;
         }
     }
+    output << "종료합니다.\n";
 }
 
 int main() {
@@ -192,4 +258,5 @@ int main() {
     testInventoryLifetime();
 
     cout << "======[STEP_03] 모든 검사를 통과했습니다.==========\n";
+    runMenu(cin, cout);
 }
